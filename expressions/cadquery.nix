@@ -1,6 +1,7 @@
 { lib
   , buildPythonPackage
-  , setuptools_scm
+  , setuptools
+  , setuptools-scm
   , isPy3k
   , pythonOlder
   , fetchFromGitHub
@@ -13,23 +14,27 @@
   , ezdxf
   , ipython
   , src
-  , nptyping
-  , typish
   , vtk
   , nlopt
   , multimethod
+  , runtype
+  , pyparsing
+  , scipy
+  , numba
   , docutils
   , path
 }:
 
 buildPythonPackage rec {
   pname = "cadquery";
-  version = if (builtins.hasAttr "rev" src) then (builtins.substring 0 7 src.rev) else "local-dev";
+  version = "2.8.0";
   inherit src;
 
   SETUPTOOLS_SCM_PRETEND_VERSION = "${version}";
 
-  nativeBuildInputs = [ setuptools_scm ];
+  pyproject = true;
+
+  build-system = [ setuptools setuptools-scm ];
 
   patchPhase = ''
     substituteInPlace setup.py \
@@ -41,11 +46,24 @@ buildPythonPackage rec {
     ezdxf
     casadi
     ipython
-    nptyping
-    typish
     vtk
     nlopt
     multimethod
+    runtype
+    pyparsing
+    scipy
+    numba
+  ];
+
+  pythonRelaxDeps = [ "multimethod" ];
+
+  # trame is not packaged in nixpkgs and the trame-based figure support is disabled.
+  pythonRemoveDeps = [
+    "casadi"
+    "trame"
+    "trame-components"
+    "trame-vtk"
+    "trame-vuetify"
   ];
 
   # If the user wants extra fonts, probably have to add them here
@@ -62,11 +80,12 @@ buildPythonPackage rec {
     path
   ];
 
-  pytestFlagsArray = [
-    "-W ignore::FutureWarning"
-    "-n $NIX_BUILD_CORES"
-    "-k 'not example'"
-    "-k 'not testTextAlignment'"
+  pytestFlags = [
+    "-W" "ignore::FutureWarning"
+    "-n" "auto"
+    "-k" "not example and not testTextAlignment"
+    # trame is not packaged in nixpkgs
+    "--ignore=tests/test_fig.py"
   ];
 
   meta = with lib; {

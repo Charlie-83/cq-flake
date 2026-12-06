@@ -1,10 +1,14 @@
-{ stdenv, buildPythonPackage, src, lib }:
+{ stdenv, buildPythonPackage, setuptools, src, lib }:
 
 buildPythonPackage rec {
   version = src.shortRev;
   pname = "ocp-stubs";
 
   inherit src;
+
+  pyproject = true;
+
+  build-system = [ setuptools ];
 
   meta = with lib; {
     description = "PEP 561 type stubs for OCP";

@@ -14,17 +14,22 @@
   , python
   , writeTextFile
   , pywrap
+  , pywrap-gen
+  , pywrap-stdenv ? stdenv
+  , pywrap-glibc ? glibc
   , vtk
   , rapidjson
+  , fmt
   , lief
   , path
+  , setuptools
 }:
 let
   # We need to use an unmodified version number for the dist-utils version so
   # that the version check in cadquery works
   # remember to change version number in dump_symbols.py as well
-  base-version = "7.8.1.2";
-  version = "v${base-version}-git-${src.shortRev}";
+  base-version = "7.9.3.1";
+  version = base-version;
 
   vtk_main_version = lib.versions.majorMinor vtk.version;
 
@@ -74,8 +79,9 @@ let
     ];
 
     nativeBuildInputs = [
-      pywrap
+      pywrap-gen
       rapidjson
+      pywrap-glibc.dev
       ocp-dump-symbols
     ];
 
@@ -103,17 +109,17 @@ let
         "${xorg.xorgproto}/include"
         "${xorg.libX11.dev}/include"
         "${libglvnd.dev}/include"
-        "${stdenv.cc.cc}/include/c++/${stdenv.cc.version}"
-        "${stdenv.cc.cc}/include/c++/${stdenv.cc.version}/${compiler}"
-        "${glibc.dev}/include"
+        "${pywrap-stdenv.cc.cc}/include/c++/${pywrap-stdenv.cc.version}"
+        "${pywrap-stdenv.cc.cc}/include/c++/${pywrap-stdenv.cc.version}/${compiler}"
+        "${pywrap-glibc.dev}/include"
         # gcc-14-20241116 has its include files in lib/gcc/x86_64-unknown-linux-gnu/14.2.1/
-        "${stdenv.cc.cc}/lib/gcc/${compiler}/*/include-fixed"
-        "${stdenv.cc.cc}/lib/gcc/${compiler}/*/include"
+        "${pywrap-stdenv.cc.cc}/lib/gcc/${compiler}/*/include-fixed"
+        "${pywrap-stdenv.cc.cc}/lib/gcc/${compiler}/*/include"
     ]);
 
     buildPhase = ''
       runHook preBuild
-      pywrap -n $NIX_BUILD_CORES ${pywrapFlags} all ocp.toml
+      ${pywrap-gen}/bin/pywrap -n $NIX_BUILD_CORES ${pywrapFlags} all ocp.toml
       runHook postBuild
     '';
 
@@ -140,6 +146,7 @@ let
       pybind11
       python
       rapidjson
+      fmt
     ];
 
     buildInputs = [
@@ -170,6 +177,7 @@ let
       "-S ../OCP"
       "-DPYTHON_EXECUTABLE=${python}/bin/python"
       "-DOpenCASCADE_INCLUDE_DIR=${src}/opencascade"
+      "-DOpenCASCADE_DIR=${opencascade-occt}/lib/cmake/opencascade"
       "-DVTK_DIR=${vtk}/lib/cmake/vtk/"
       "-Wno-dev"
     ];
@@ -197,7 +205,6 @@ let
     text = ''
       from setuptools import setup
       from setuptools.command.build_py import build_py
-      from os import getenv
 
 
       class BuildPyNoBuild(build_py):
@@ -207,7 +214,7 @@ let
 
       setup(
           name='OCP',
-          version=getenv("SETUPTOOLS_SCM_PRETEND_VERSION"),
+          version="${base-version}",
           description="Python wrapper for OCCT",
           license="Apache License 2.0",
           packages=[""],
@@ -225,7 +232,9 @@ in buildPythonPackage {
   inherit version;
   src = ocp-result;
 
-  SETUPTOOLS_SCM_PRETEND_VERSION="${base-version}";
+  pyproject = true;
+
+  build-system = [ setuptools ];
 
   prePatch = ''
     cp ${setuppy} ./setup.py

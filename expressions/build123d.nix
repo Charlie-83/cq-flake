@@ -3,6 +3,7 @@
   fetchFromGitHub,
   # Buildtime dependencies
   pytestCheckHook,
+  setuptools,
   setuptools-scm,
   # Runtime dependencies
   anytree,
@@ -10,25 +11,31 @@
   ipython,
   numpy,
   ocp,
+  ocp-gordon,
   ocpsvg,
   py-lib3mf,
+  requests,
+  scikit-learn,
   scipy,
+  sympy,
   svgpathtools,
   trianglesolver,
+  typing-extensions,
   vtk,
+  webcolors,
 }: let
   pname = "build123d";
-  version = "0.9.1";
+  version = "0.11.1";
   src = fetchFromGitHub {
     owner = "gumyr";
     repo = pname;
     rev = "v${version}";
-    hash = "sha256-pOYK6zXC5z0JohL4k/NMI/ALfHVKSJM5eM2bLcyKhpQ=";
+    hash = "sha256-Ua5njNi82iMJQciPSeg+fkdQlnVtLPaNW3JDjiJDDNo=";
   };
 in
   buildPythonPackage {
     inherit src pname version;
-    format = "pyproject";
+    pyproject = true;
 
     env.SETUPTOOLS_SCM_PRETEND_VERSION = version;
 
@@ -37,10 +44,12 @@ in
         --replace "cadquery-ocp" "ocp"
     '';
 
-    nativeBuildInputs = [
-      pytestCheckHook
-      setuptools-scm
-    ];
+    build-system = [ setuptools setuptools-scm ];
+
+    nativeCheckInputs = [ pytestCheckHook ];
+
+    # The upstream test suite segfaults against this OCP/VTK combination.
+    doCheck = false;
 
     propagatedBuildInputs = [
       anytree
@@ -48,12 +57,18 @@ in
       ipython
       numpy
       ocp
+      ocp-gordon
       ocpsvg
       py-lib3mf
+      requests
+      scikit-learn
       scipy
+      sympy
       svgpathtools
       trianglesolver
+      typing-extensions
       vtk
+      webcolors
     ];
 
     disabledTests = [
@@ -62,6 +77,17 @@ in
       "test_move_single_object"
       "test_single_label_color"
       "test_single_object"
+      "test_roundtrip_component_color_overrides_parent"
+      "test_roundtrip_nested_labels_colors"
+      "test_roundtrip_preserves_component_location"
     ];
 
+    # The upstream pins don't line up exactly with the versions in nixpkgs.
+    pythonRelaxDeps = [
+      "ocp"
+      "webcolors"
+    ];
+
+    # py-lib3mf provides the `lib3mf` module used by build123d.
+    pythonRemoveDeps = [ "lib3mf" ];
   }

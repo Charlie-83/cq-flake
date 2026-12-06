@@ -11,7 +11,7 @@ mkDerivationWith python3Packages.buildPythonApplication {
   pname = "cq-editor";
   version = "local";
 
-  format = "setuptools";
+  pyproject = true;
 
   # src = ./CQ-editor;
   inherit src;
@@ -23,41 +23,31 @@ mkDerivationWith python3Packages.buildPythonApplication {
     pyqt5
     pyparsing
     pyqtgraph
+    qtawesome
     cq-kit
     #broken with CQ 0.5.2: cq-warehouse
     build123d
     # spyder_3
     spyder
-    pathpy
+    packaging
+    path
     qtconsole
     requests
   ];
 
-  postPatch = ''
-    # "fa." icons were removed from qtawesome
-    substituteInPlace cq_editor/widgets/viewer.py \
-      --replace-fail "fa.square-o" "fa5.square" \
-      --replace-fail "fa.square" "fa5s.square" \
-      --replace-fail "fa.arrows-alt" "fa5s.arrows-alt"
-    substituteInPlace cq_editor/icons.py \
-      --replace-fail "fa.clock-o" "fa5.clock" \
-      --replace-fail "fa.file-o" "fa5.file" \
-      --replace-fail "fa.folder-open-o" "fa5.folder-open" \
-      --replace-fail "fa.pencil" "fa5s.pencil-alt" \
-      --replace-fail "fa.repeat" "fa6s.repeat" \
-      --replace-fail "fa." "fa5s."
-    # spyder no longer registers run cell actions
-    sed -i '/removeAction/d' cq_editor/widgets/editor.py
-  '';
-
   build-system = [ python3Packages.setuptools ];
+
+  pythonRelaxDeps = [
+    "qtawesome"
+    "qtconsole"
+  ];
 
   nativeBuildInputs = [
     copyDesktopItems
   ];
 
   # cq-editor crashes when trying to use Wayland, so force xcb
-  qtWrapperArgs = [ "--set QT_QPA_PLATFORM xcb" ];
+  qtWrapperArgs = [ "--set" "QT_QPA_PLATFORM" "xcb" ];
 
   postFixup = ''
     wrapQtApp "$out/bin/cq-editor"
@@ -65,8 +55,6 @@ mkDerivationWith python3Packages.buildPythonApplication {
 
   postInstall = ''
     install -Dm644 icons/cadquery_logo_dark.svg $out/share/icons/hicolor/scalable/apps/cadquery.svg
-
-    mv $out/bin/CQ-editor $out/bin/cq-editor
   '';
 
   checkInputs = with python3Packages; [

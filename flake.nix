@@ -7,17 +7,20 @@
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+    # pywrap's libclang parser is not compatible with LLVM 21, so keep an
+    # LLVM 20 toolchain around for generating the OCP bindings.
+    nixpkgs-llvm20.url = "github:NixOS/nixpkgs/698214a32beb4f4c8e3942372c694f40848b360d";
     flake-utils.url = "github:numtide/flake-utils";
     cadquery-src = {
-      url = "github:CadQuery/cadquery/471ab6fcc79b6ce64b857d33d06202c030cf5459";
+      url = "github:CadQuery/cadquery/v2.8.0";
       flake = false;
     };
     cq-editor-src = {
-      url = "github:CadQuery/CQ-editor/0.4.0";
+      url = "github:CadQuery/CQ-editor/0.7.0";
       flake = false;
     };
     ocp-src = {
-      url = "github:cadquery/ocp/7.8.1.2";
+      url = "github:cadquery/ocp/7.9.3.1";
       flake = false;
     };
     ocp-stubs-src = {
@@ -25,7 +28,7 @@
       flake = false;
     };
     pywrap-src = {
-      url = "github:CadQuery/pywrap";
+      url = "github:CadQuery/pywrap/e4d75702b6345a3deeadea01fa57919da3120df4";
       flake = false;
     };
     pybind11-stubgen-src = {
@@ -46,23 +49,48 @@
     let
       # someone else who can do the testing might want to extend this to other systems
       systems = [ "aarch64-linux" "x86_64-linux" ];
-      overlay = final: prev: {
+      overlay = final: prev:
+      let
+        llvm20Pkgs = inputs.nixpkgs-llvm20.legacyPackages.${final.stdenv.hostPlatform.system};
+        pywrapGen = llvm20Pkgs.python312Packages.callPackage ./expressions/pywrap {
+          src = inputs.pywrap-src;
+          llvmPackages = llvm20Pkgs.llvmPackages_20;
+          clang = llvm20Pkgs.python312Packages.callPackage ./expressions/clang.nix {
+            llvmPackages = llvm20Pkgs.llvmPackages_20;
+          };
+        };
+      in {
         # TODO: This was here but not actually referenced by anything.
         # scotch = prev.scotch.overrideAttrs (oldAttrs: {
         #   buildFlags = ["scotch ptscotch esmumps ptesmumps"];
         #   installFlags = ["prefix=\${out} scotch ptscotch esmumps ptesmumps" ];
         # } );
-        opencascade-occt = final.callPackage ./expressions/opencascade-occt { };
+        # Newer nixpkgs already provides a suitable OCCT and builds VTK
+        # against it. Replacing it there causes an OCCT -> VTK -> OCCT cycle.
+        opencascade-occt =
+          if final.lib.versionAtLeast prev.opencascade-occt.version "7.9.3"
+          then prev.opencascade-occt
+          else final.callPackage ./expressions/opencascade-occt {
+            # FreeImage has been removed from newer nixpkgs.
+            freeimage = null;
+          };
+        # OCP needs the VTK-enabled OCCT. Keep this separate from
+        # opencascade-occt so VTK -> OCCT -> VTK does not recurse.
+        opencascade-occt-vtk =
+          if final.lib.versionAtLeast prev.opencascade-occt.version "7.9.3"
+          then prev.opencascade-occt.override { withVtk = true; }
+          else final.opencascade-occt;
         lib3mf-231 = final.callPackage ./expressions/lib3mf.nix {};
         pythonPackagesExtensions = prev.pythonPackagesExtensions ++ [(
           import expressions/py-overrides.nix {
             inherit (inputs) pywrap-src ocp-src ocp-stubs-src cadquery-src pybind11-stubgen-src cq-cli-src cadquery-freecad-import-plugin-src;
+            pywrap-gen = pywrapGen;
+            pywrap-stdenv = llvm20Pkgs.stdenv;
+            pywrap-glibc = llvm20Pkgs.glibc;
             inherit (final) fetchFromGitHub;
-            # NOTE(vinszent): Latest dev env uses LLVM 15 (https://github.com/CadQuery/OCP/blob/master/environment.devenv.yml)
-            llvmPackages = final.llvmPackages_15;
-            occt = final.opencascade-occt;
-            casadi = prev.casadi.override { pythonSupport=true; };
-            lib3mf = final.lib3mf-231;
+            llvmPackages = inputs.nixpkgs-llvm20.legacyPackages.${final.stdenv.hostPlatform.system}.llvmPackages_20;
+            occt = final.opencascade-occt-vtk;
+            lib3mf = final.lib3mf;
           }
         )];
         cq-editor = final.libsForQt5.callPackage ./expressions/cq-editor.nix {

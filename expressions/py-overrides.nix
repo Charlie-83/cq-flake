@@ -1,12 +1,14 @@
 {
   llvmPackages
   , pywrap-src
+  , pywrap-gen
+  , pywrap-stdenv
+  , pywrap-glibc
   , ocp-src
   , ocp-stubs-src
   , cadquery-src
   , occt
   , fetchFromGitHub
-  , casadi
   , pybind11-stubgen-src
   , cq-cli-src
   , cadquery-freecad-import-plugin-src
@@ -26,6 +28,9 @@
     llvmPackages = llvmPackages;
     src = ocp-src;
     opencascade-occt = occt;
+    pywrap-gen = pywrap-gen;
+    pywrap-stdenv = pywrap-stdenv;
+    pywrap-glibc = pywrap-glibc;
   };
 
   ocp-stubs = self.callPackage ./OCP/stubs.nix {
@@ -36,7 +41,9 @@
     src = cadquery-src;
   };
 
-  nlopt = self.callPackage ./nlopt.nix { };
+  runtype = self.callPackage ./runtype.nix { };
+
+  ocp-gordon = self.callPackage ./ocp-gordon.nix { };
 
   pybind11-stubgen = self.callPackage ./OCP/pybind11-stubgen.nix {
     src = pybind11-stubgen-src;
@@ -45,8 +52,6 @@
   cq-kit = self.callPackage ./cq-kit {};
 
   cq-warehouse = self.callPackage ./cq-warehouse.nix { };
-
-  svgpathtools = self.callPackage ./svgpathtools.nix {};
 
   ocpsvg = self.callPackage ./ocpsvg.nix {};
 

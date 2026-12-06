@@ -2,7 +2,7 @@
 {
   stdenv
   , lib
-  , fetchurl
+  , fetchFromGitHub
   , fetchpatch
   , cmake
   , ninja
@@ -16,9 +16,9 @@
   , vtk
   , xorg
   , freetype
-  , freeimage
+  , freeimage ? null
   , fontconfig
-  , tbb_2021_11
+  , tbb
   , rapidjson
   , glew
 }:
@@ -27,13 +27,13 @@ let
 in
   stdenv.mkDerivation rec {
   pname = "opencascade-occt";
-  version = "7.8.1";
-  commit = "V${builtins.replaceStrings ["."] ["_"] version}";
+  version = "7.9.3";
 
-  src = fetchurl {
-    name = "occt-${commit}.tar.gz";
-    url = "https://git.dev.opencascade.org/gitweb/?p=occt.git;a=snapshot;h=${commit};sf=tgz";
-    sha256 = "sha256-AGMZqTLLjXbzJFW/RSTsohAGV8sMxlUmdU/Y2oOzkk8=";
+  src = fetchFromGitHub {
+    owner = "Open-Cascade-SAS";
+    repo = "OCCT";
+    tag = "V${builtins.replaceStrings ["."] ["_"] version}";
+    hash = "sha256-Zp4m+f1wrzynoCrzIwvYELUXsY/NQIBY+HFk5UteufI=";
   };
 
   nativeBuildInputs = [ cmake ninja ];
@@ -48,21 +48,16 @@ in
     vtk
     xorg.libXt
     freetype
-    freeimage
     fontconfig
-    tbb_2021_11
+    tbb
     rapidjson
     glew
-  ] ++ vtk.buildInputs;
+  ] ++ lib.optional (freeimage != null) freeimage;
 
   patches = [
     (fetchpatch {
-      url = "https://raw.githubusercontent.com/conda-forge/occt-feedstock/b0960c3ec14c6213fbaef5f1c5d9d8f1d8e7c1ba/recipe/patches/blobfish.patch";
-      sha256 = "sha256-wbBPJLO4amPXsIk8Nn9NQv8aypq0ndv/A7OcAfnYqfk=";
-    })
-    (fetchpatch {
-      url = "https://github.com/Open-Cascade-SAS/OCCT/commit/7236e83dcc1e7284e66dc61e612154617ef715d6.patch";
-      sha256 = "sha256-NoC2mE3DG78Y0c9UWonx1vmXoU4g5XxFUT3eVXqLU60=";
+      url = "https://raw.githubusercontent.com/conda-forge/occt-feedstock/fe338a7ce2/recipe/patches/switch-vtk-freetype-cmake-order.patch";
+      hash = "sha256-HNHpsDL6LV4FAGY5z6jdkE5TXl8tiNnjGZRyvbZe1l8=";
     })
   ];
 
@@ -75,9 +70,8 @@ in
     "-D 3RDPARTY_VTK_LIBRARY_DIR:FILEPATH=${vtk}/lib"
     "-D 3RDPARTY_VTK_INCLUDE_DIR:FILEPATH=${vtk}/include/vtk"
     "-D VTK_RENDERING_BACKEND:STRING=\"OpenGL2\""
-    "-D USE_FREEIMAGE:BOOL=ON"
     "-D USE_RAPIDJSON:BOOL=ON"
-  ];
+  ] ++ lib.optional (freeimage != null) "-D USE_FREEIMAGE:BOOL=ON";
 
   seperateDebugInfo = true;
 

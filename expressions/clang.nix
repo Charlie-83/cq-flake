@@ -12,12 +12,11 @@ let
     name = "setup.py";
     text = ''
       from setuptools import setup, find_packages
-      from os import getenv
 
 
       setup(
           name="clang",
-          version=getenv("version"),
+          version="${llvmPackages.clang-unwrapped.version}",
           description="Python bindings to clang",
           license="ncsa",
           packages=find_packages(),
@@ -29,12 +28,11 @@ in buildPythonPackage rec {
   pname = "clang";
   version = llvmPackages.clang-unwrapped.version;
 
-  src = fetchFromGitHub {
-    owner = "llvm";
-    repo = "llvm-project";
-    rev = "llvmorg-${version}";
-    sha256 = "sha256-wjuZQyXQ/jsmvy6y1aksCcEDXGBjuhpgngF3XQJ/T4s=";
-  };
+  src = llvmPackages.clang-unwrapped.src;
+
+  pyproject = true;
+
+  build-system = [ setuptools ];
 
   unpackPhase = ''
     export sourceRoot=$PWD/source

@@ -1,6 +1,7 @@
 {
   buildPythonPackage,
   fetchPypi,
+  setuptools,
 }:
 let
   pname = "trianglesolver";
@@ -12,7 +13,10 @@ let
 in
 buildPythonPackage {
   inherit src pname version;
-  format = "setuptools";
+
+  pyproject = true;
+
+  build-system = [ setuptools ];
 
   checkPhase = ''
     python -c 'import trianglesolver; trianglesolver.run_lots_of_tests()'

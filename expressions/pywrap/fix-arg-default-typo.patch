@@ -1,0 +1,24 @@
+diff --git a/bindgen/header.py b/bindgen/header.py
+--- a/bindgen/header.py
++++ b/bindgen/header.py
+@@ -525,7 +525,7 @@ class ArgInfo:
+ 
+     arg_name: str
+     arg_type: str
+-    arg_defualt: str
++    arg_default: str
+     arg_py_name: str = field(init=False)
+ 
+     def __post_init__(self):
+diff --git a/bindgen/macros.j2 b/bindgen/macros.j2
+--- a/bindgen/macros.j2
++++ b/bindgen/macros.j2
+@@ -54,7 +54,7 @@
+ {%- endmacro -%}
+ 
+ {%- macro argnames(f) -%}
+-    {% for arg in f.args %} {{ "," if loop.first }} py::arg("{{arg.arg_py_name if arg.arg_py_name!='' else 'arg'}}"){% if d %}=static_cast<{{arg.arg_type}}>({{arg.arg_default}}){% endif %}{{ "," if not loop.last }}{% endfor %}
++    {% for arg in f.args %} {{ "," if loop.first }} py::arg("{{arg.arg_py_name if arg.arg_py_name!='' else 'arg'}}"){% if arg.arg_default %}=static_cast<{{arg.arg_type}}>({{arg.arg_default}}){% endif %}{{ "," if not loop.last }}{% endfor %}
+ {%- endmacro -%}
+ 
+ {%- macro argnames_template(template, f) -%}

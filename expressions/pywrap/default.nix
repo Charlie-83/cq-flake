@@ -20,13 +20,18 @@
   , toposort
   , llvmPackages
   , python
+  , setuptools
   , fetchpatch
 }:
 
 buildPythonPackage rec {
-  version = "git-" + builtins.substring 0 7 src.rev;
+  version = "0.0.0+git.${builtins.substring 0 7 src.rev}";
   pname = "pywrap";
   inherit src;
+
+  pyproject = true;
+
+  build-system = [ setuptools ];
 
   propagatedBuildInputs = [
     clang
@@ -51,18 +56,25 @@ buildPythonPackage rec {
 
   patches = [
     ./less-warnings.patch
+    ./fix-byref-arg-name.patch
+    ./fix-arg-default-typo.patch
   ];
 
   # do I need this at all?
   postPatch = ''
+    substituteInPlace setup.py --replace-fail 'version="0.1dev"' 'version="${version}"'
     substituteInPlace bindgen/CMakeLists.j2 --replace '$ENV{CONDA_PREFIX}/bin/python' ${python}
   '';
 
-  pythonImportCheck = [ "bindgen" ];
+  pythonImportsCheck = [ "bindgen" ];
 
-  makeWrapperArgs = [
-    ''--add-flags "-l ${llvmPackages.libclang.lib}/lib/libclang.so"''
-  ];
+  makeWrapperArgs =
+    if lib.versionOlder lib.version "26.05" then [
+      ''--add-flags "-l ${llvmPackages.libclang.lib}/lib/libclang.so"''
+    ] else [
+      "--add-flags"
+      "-l ${llvmPackages.libclang.lib}/lib/libclang.so"
+    ];
 
   meta = with lib; {
     description = "C++ binding generator based on libclang and pybind11";

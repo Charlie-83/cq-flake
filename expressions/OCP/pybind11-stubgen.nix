@@ -1,10 +1,14 @@
-{ stdenv, buildPythonPackage, src, lib }:
+{ stdenv, buildPythonPackage, setuptools, src, lib }:
 
 buildPythonPackage rec {
   version = src.shortRev;
   pname = "pybind11-stubgen";
 
   inherit src;
+
+  pyproject = true;
+
+  build-system = [ setuptools ];
 
   pythonImportsCheck = [ "pybind11_stubgen" ];
 

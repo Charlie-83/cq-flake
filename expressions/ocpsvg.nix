@@ -12,10 +12,10 @@
 }:
 let
   pname = "ocpsvg";
-  version = "0.5.0";
+  version = "0.6.0";
   src = fetchPypi {
     inherit pname version;
-    hash = "sha256-XNjb7Iv1kNNzqCquvqskGDgYWqsE7ihZ8zudeVa7+6Y=";
+    hash = "sha256-8I2kNHzJDs01ZTlem9pXRtRquKr9aiaBuwOpwyG1QDk=";
   };
 in
 buildPythonPackage {
@@ -24,6 +24,7 @@ buildPythonPackage {
 
   patchPhase = ''
     substituteInPlace pyproject.toml \
+      --replace "cadquery_ocp_proxy" "ocp" \
       --replace "cadquery-ocp" "ocp"
   '';
 
@@ -33,5 +34,6 @@ buildPythonPackage {
 
   dependencies = [ocp svgpathtools svgelements ];
 
+  pythonRelaxDeps = [ "ocp" ];
 }
 

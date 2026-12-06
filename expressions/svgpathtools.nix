@@ -3,6 +3,7 @@
   fetchPypi,
   # Buildtime dependencies
   pytestCheckHook,
+  setuptools,
   # Runtime dependencies
   numpy,
   scipy,
@@ -17,7 +18,8 @@
 in
   buildPythonPackage {
     inherit src pname version;
-    format = "setuptools";
+    pyproject = true;
+    build-system = [ setuptools ];
     nativeCheckInputs = [pytestCheckHook];
     propagatedBuildInputs = [numpy scipy svgwrite];
   }
